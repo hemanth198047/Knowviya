@@ -1,0 +1,15 @@
+# Known issues and limits
+
+- No run against a real model yet: explanation, quiz and diagram quality and speed are unmeasured.
+- Scanned PDFs open but cannot be highlighted (no OCR).
+- Multi-column PDFs may extract in the wrong reading order; tables and equations extract as plain text.
+- DOCX shows as reflowed text; images, footnotes and headers are not shown.
+- A DOCX/TXT selection across paragraphs is marked only in the first; a PDF selection across pages is filed under the first.
+- PDF has no reflow mode, so on phones it needs zooming.
+- No thumbnails, rotation, bookmarks, read-aloud or double-page view.
+- No password reset, email verification, account deletion or data export.
+- No malware scanning; parsing runs in the server process without a sandbox. Do not open to untrusted public uploads.
+- Rate limits are per process. Login limit is per address and email.
+- Keyword retrieval only; no embeddings.
+- Accessibility has not been audited against WCAG 2.2 AA.
+- Before commercial use: repository is public under MIT; psycopg is LGPL-3.0.
