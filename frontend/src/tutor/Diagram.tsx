@@ -12,7 +12,15 @@ export default function Diagram({ source }: { source: string }) {
       mermaid.initialize({
         startOnLoad: false,
         securityLevel: "strict",
-        theme: "neutral",
+        theme: "base",
+        themeVariables: {
+          primaryColor: "#eef0fd",
+          primaryBorderColor: "#4250c8",
+          primaryTextColor: "#1b2042",
+          lineColor: "#7a81a8",
+          secondaryColor: "#e3f4f1",
+          tertiaryColor: "#fff6cf",
+        },
         fontFamily: "Figtree Variable, sans-serif",
       });
       try {

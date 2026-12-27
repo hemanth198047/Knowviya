@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import AuthScreen from "./AuthScreen";
+import Shell from "./components/Shell";
 import Progress from "./learning/Progress";
 import Review from "./learning/Review";
 import Library from "./Library";
 import Workspace from "./reader/Workspace";
+import { useTheme } from "./theme";
 import type { User } from "./types";
 
 function useHash() {
@@ -21,6 +23,7 @@ export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const hash = useHash();
   const [, documentId, conceptId] = hash.match(/^#\/doc\/(\d+)(?:\/concept\/(\d+))?$/) ?? [];
+  useTheme(); // apply the saved theme before any screen is shown
 
   useEffect(() => {
     api<User>("/auth/me").then(setUser, () => setUser(null));
@@ -32,15 +35,18 @@ export default function App() {
     return (
       <Workspace key={hash} documentId={Number(documentId)} concept={conceptId ? Number(conceptId) : null} />
     );
-  if (hash === "#/review") return <Review />;
-  if (hash === "#/progress") return <Progress />;
+
+  const current = hash === "#/review" || hash === "#/progress" ? hash : "#/";
   return (
-    <Library
+    <Shell
       user={user}
+      current={current}
       onSignOut={async () => {
         await api("/auth/logout", "POST");
         setUser(null);
       }}
-    />
+    >
+      {current === "#/review" ? <Review /> : current === "#/progress" ? <Progress /> : <Library user={user} />}
+    </Shell>
   );
 }

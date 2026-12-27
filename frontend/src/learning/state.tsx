@@ -9,6 +9,9 @@ export const STATE_NAMES: Record<string, string> = {
   revision: "Needs revision",
 };
 
+/** States worth studying now, most urgent first. */
+export const STUDY_ORDER = ["revision", "learning", "partial", "practicing", "encountered"];
+
 export function StateBadge({ state }: { state: string }) {
   return <span className={`badge badge-${state}`}>{STATE_NAMES[state] ?? state}</span>;
 }

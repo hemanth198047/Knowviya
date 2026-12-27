@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { ErrorText, IconButton } from "../components/ui";
+import { ErrorText, IconButton, Meter } from "../components/ui";
 import QuizCard from "../tutor/QuizCard";
 import type { Concept, Jump, Quiz } from "../types";
 import { percent, StateBadge } from "./state";
@@ -62,14 +62,17 @@ export default function ConceptPanel(props: Props) {
         </IconButton>
       </header>
       <div className="thread">
-        <p>
-          <StateBadge state={concept.state} />{" "}
+        <div className="standing">
+          <StateBadge state={concept.state} />
           {concept.answers > 0 && (
-            <small className="muted">
-              Estimate {percent(concept.score)} from {concept.answers} first-time answers
-            </small>
+            <>
+              <Meter value={concept.score} label="Mastery estimate" />
+              <small className="muted">
+                Estimate {percent(concept.score)} from {concept.answers} first-time answers
+              </small>
+            </>
           )}
-        </p>
+        </div>
         {explained ? <p>{concept.definition}</p> : <p className="muted">This document uses this idea without explaining it.</p>}
         {explained && (
           <div className="row wrap">

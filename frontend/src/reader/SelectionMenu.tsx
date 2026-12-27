@@ -1,14 +1,14 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CircleHelp, Feather, Sparkle, Workflow } from "lucide-react";
 
 export type Action = "standard" | "simple" | "example" | "diagram" | "quiz" | "note" | "difficult" | string;
 
-const PRIMARY: [Action, string][] = [
-  ["standard", "Explain"],
-  ["simple", "Simply"],
-  ["diagram", "Diagram"],
-  ["quiz", "Quiz me"],
-];
+const PRIMARY = [
+  ["standard", "Explain", Sparkle],
+  ["simple", "Simply", Feather],
+  ["diagram", "Diagram", Workflow],
+  ["quiz", "Quiz me", CircleHelp],
+] as const;
 export const MORE: [Action, string][] = [
   ["detailed", "Explain in detail"],
   ["eli5", "Like I am five"],
@@ -29,8 +29,9 @@ export default function SelectionMenu({ anchor, onAction }: { anchor: DOMRect; o
   return (
     // keep the text selected while pressing a button
     <div className="selection-menu" style={style} role="toolbar" aria-label="Selection actions" onMouseDown={(e) => e.preventDefault()}>
-      {PRIMARY.map(([action, label]) => (
+      {PRIMARY.map(([action, label, Icon]) => (
         <button type="button" key={action} onClick={() => onAction(action)}>
+          <Icon size={15} aria-hidden />
           {label}
         </button>
       ))}

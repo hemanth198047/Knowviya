@@ -12,3 +12,4 @@
 | D8 | Mastery derived on read from first attempts only | No stale state; repeated quizzes cannot inflate it | Stored score updated per attempt | Query grows with history |
 | D9 | `fsrs` library for scheduling | Maintained, MIT | Own algorithm | None |
 | D10 | Concepts extracted one section (~6000 characters) at a time, on request | Token budget, small local models | Whole document on upload | User clicks to read further |
+| D11 | Visual language: study desk. Indigo binding for navigation, book covers for documents, highlighter yellow for marks and brand, Literata headings with Figtree UI | Owner found the first UI plain | Component library restyle | Tokens live at the top of `styles.css` |

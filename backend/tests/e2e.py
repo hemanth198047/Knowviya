@@ -152,7 +152,7 @@ def main(shots: Path):
             page.get_by_role("button", name="Show answer").click()
             page.screenshot(path=shots / "8-review.png")
             page.get_by_role("button", name="Good").click()
-            expect(page.locator(".shelf")).to_contain_text("Nothing to review now")
+            expect(page.locator("main")).to_contain_text("Nothing to review now")
             page.goto(f"{base}/#/progress")
             expect(page.locator("table")).to_contain_text("Photosynthesis")
             expect(page.locator(".diagram svg")).to_contain_text("Chlorophyll", timeout=20000)
@@ -165,7 +165,10 @@ def main(shots: Path):
             page.goto(f"{base}/#/")
             notes = Path(data) / "Notes.txt"
             notes.write_bytes(samples.text())
-            page.locator("input[type=file]").set_input_files(str(notes))
+            word = Path(data) / "Chapter.docx"
+            word.write_bytes(samples.word())
+            page.locator("input[type=file]").set_input_files([str(notes), str(word)])
+            expect(page.get_by_role("link", name="Chapter")).to_be_visible()  # every chosen file uploads
             page.get_by_role("link", name="Notes").click()
             drag_select(page, page.locator(".reflow p").nth(1))
             page.get_by_role("toolbar").get_by_role("button", name="Simply").click()

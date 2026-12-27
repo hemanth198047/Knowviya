@@ -1,6 +1,7 @@
-import { ArrowLeft, Minus, PanelLeft, PanelRight, Plus, SunMoon } from "lucide-react";
+import { ArrowLeft, GraduationCap, Minus, PanelLeft, Plus, SunMoon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { store, stored, useTheme } from "../theme";
 import { ErrorText, IconButton } from "../components/ui";
 import ConceptPanel from "../learning/ConceptPanel";
 import TutorPanel, { type Request } from "../tutor/TutorPanel";
@@ -11,22 +12,6 @@ import { readSelection, type Picked } from "./selection";
 import { codePoints, sliceByCodePoints } from "./text";
 import Sidebar from "./Sidebar";
 import TextView from "./TextView";
-
-const THEMES = ["light", "sepia", "dark"];
-const stored = (key: string, fallback: string) => {
-  try {
-    return localStorage.getItem(key) ?? fallback;
-  } catch {
-    return fallback;
-  }
-};
-const store = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* preference only */
-  }
-};
 
 export default function Workspace({ documentId, concept }: { documentId: number; concept: number | null }) {
   const wide = window.innerWidth > 900;
@@ -48,7 +33,7 @@ export default function Workspace({ documentId, concept }: { documentId: number;
   const [right, setRight] = useState(concept !== null);
   const [tab, setTab] = useState(concept !== null ? "concepts" : "contents");
   const [zoom, setZoom] = useState(() => Number(stored("zoom", "1")));
-  const [theme, setTheme] = useState(() => stored("theme", "light"));
+  const [theme, nextTheme] = useTheme();
   const [panelWidth, setPanelWidth] = useState(420);
   const reader = useRef<HTMLDivElement>(null);
 
@@ -119,10 +104,6 @@ export default function Workspace({ documentId, concept }: { documentId: number;
     }
   }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    store("theme", theme);
-  }, [theme]);
   useEffect(() => store("zoom", String(zoom)), [zoom]);
 
   useEffect(() => {
@@ -209,22 +190,29 @@ export default function Workspace({ documentId, concept }: { documentId: number;
         <strong className="doc-title">{doc?.title}</strong>
         <span className="grow" />
         {doc?.format === "pdf" && (
-          <span className="muted nowrap">
+          <span className="page-count">
             {page} / {doc.page_count}
           </span>
         )}
-        <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}>
-          <Minus size={17} />
-        </IconButton>
-        <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(1)))}>
-          <Plus size={17} />
-        </IconButton>
-        <IconButton label={`Reading theme: ${theme}`} onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % 3])}>
+        <span className="tool-group">
+          <IconButton label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}>
+            <Minus size={16} />
+          </IconButton>
+          <span className="zoom-value">{Math.round(zoom * 100)}%</span>
+          <IconButton label="Zoom in" onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(1)))}>
+            <Plus size={16} />
+          </IconButton>
+        </span>
+        <IconButton label={`Reading theme: ${theme}`} onClick={nextTheme}>
           <SunMoon size={18} />
         </IconButton>
-        <IconButton label="Toggle tutor panel" aria-pressed={right} onClick={() => setRight(!right)}>
-          <PanelRight size={18} />
-        </IconButton>
+        <button type="button" className="tutor-toggle" aria-pressed={right} aria-label="Toggle tutor panel" onClick={() => setRight(!right)}>
+          <GraduationCap size={17} aria-hidden />
+          <span>Tutor</span>
+        </button>
+        {doc?.format === "pdf" && (
+          <span className="read-line" style={{ width: `${(page / Math.max(doc.page_count, 1)) * 100}%` }} aria-hidden />
+        )}
       </header>
       <div className="panes">
         {left && (

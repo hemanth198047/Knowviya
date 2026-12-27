@@ -2,7 +2,10 @@
 
 | Component | Purpose |
 |---|---|
-| `components/ui.tsx` | `IconButton`, `ErrorText` |
+| `components/ui.tsx` | `IconButton`, `ErrorText`, `Brand`, `Empty`, `Meter` |
+| `components/Shell.tsx` | Navigation rail (bottom bar on phones) for non-reader screens |
+| `components/BookCover.tsx` | Document drawn as a book |
+| `theme.ts` | Shared light, sepia and dark theme |
 | `api.ts` | Requests, errors, streamed answers |
 | `tutor/Answer.tsx` | Model Markdown with citation buttons |
 | `tutor/Diagram.tsx` | Mermaid rendering |

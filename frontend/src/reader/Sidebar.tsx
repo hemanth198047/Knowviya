@@ -1,8 +1,8 @@
 import * as Tabs from "@radix-ui/react-tabs";
-import { Trash2 } from "lucide-react";
+import { Highlighter, Lightbulb, ListTree, NotebookPen, Search, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
-import { ErrorText, IconButton } from "../components/ui";
+import { Empty, ErrorText, IconButton, Meter } from "../components/ui";
 import { StateBadge } from "../learning/state";
 import type { Block, Concept, Highlight, Jump, Note } from "../types";
 
@@ -76,24 +76,36 @@ export default function Sidebar(props: Props) {
   return (
     <Tabs.Root className="doc-panel" value={tab} onValueChange={onTab}>
       <Tabs.List className="tabs" aria-label="Document panels">
-        <Tabs.Trigger value="contents">Contents</Tabs.Trigger>
-        <Tabs.Trigger value="concepts">Concepts</Tabs.Trigger>
-        <Tabs.Trigger value="marks">Marks</Tabs.Trigger>
-        <Tabs.Trigger value="notes">Notes</Tabs.Trigger>
+        <Tabs.Trigger value="contents">
+          <ListTree size={17} aria-hidden /> Contents
+        </Tabs.Trigger>
+        <Tabs.Trigger value="concepts">
+          <Lightbulb size={17} aria-hidden /> Concepts
+        </Tabs.Trigger>
+        <Tabs.Trigger value="marks">
+          <Highlighter size={17} aria-hidden /> Marks
+        </Tabs.Trigger>
+        <Tabs.Trigger value="notes">
+          <NotebookPen size={17} aria-hidden /> Notes
+        </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="contents">
-        <input
-          type="search"
-          placeholder="Search this document"
-          aria-label="Search this document"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className="search">
+          <Search size={15} aria-hidden />
+          <input
+            type="search"
+            placeholder="Search this document"
+            aria-label="Search this document"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <ul className="list">
           {(query.length > 1 ? found.slice(0, 50) : headings).map((b) => (
             <li key={b.idx}>
               <button type="button" onClick={() => goTo(b)}>
                 {b.text.slice(0, 90)}
+                {(blocks.at(-1)?.page ?? 1) > 1 && <span className="page-ref">{b.page}</span>}
               </button>
             </li>
           ))}
@@ -102,13 +114,18 @@ export default function Sidebar(props: Props) {
         {query.length < 2 && !headings.length && <p className="muted">This document has no headings.</p>}
       </Tabs.Content>
       <Tabs.Content value="concepts">
-        {!concepts.length && <p className="muted">Find the ideas this document teaches, then practise them.</p>}
-        <ul className="list">
+        {!concepts.length && (
+          <Empty icon={<Lightbulb size={22} />} title="No concepts yet">
+            <span className="muted">Find the ideas this document teaches, then practise them.</span>
+          </Empty>
+        )}
+        <ul className="list concept-list">
           {concepts.map((c) => (
             <li key={c.id}>
               <button type="button" className={c.id === conceptId ? "current" : ""} onClick={() => onConcept(c.id)}>
-                {c.name}
+                <span>{c.name}</span>
                 <StateBadge state={c.state} />
+                {c.answers > 0 && <Meter value={c.score} label={`Estimate for ${c.name}`} />}
               </button>
             </li>
           ))}
@@ -121,7 +138,11 @@ export default function Sidebar(props: Props) {
         )}
       </Tabs.Content>
       <Tabs.Content value="marks">
-        {!highlights.length && <p className="muted">Select text in the document to make your first highlight.</p>}
+        {!highlights.length && (
+          <Empty icon={<Highlighter size={22} />} title="No highlights yet">
+            <span className="muted">Select text in the document to make your first one.</span>
+          </Empty>
+        )}
         <ul className="list">
           {highlights.map((h) => (
             <li key={h.id}>

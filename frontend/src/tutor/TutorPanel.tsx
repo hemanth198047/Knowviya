@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { CircleHelp, Feather, GraduationCap, ListChecks, Send, Shapes, Sparkle, TextSelect, Workflow, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ask } from "../api";
 import { ErrorText, IconButton } from "../components/ui";
@@ -25,14 +25,14 @@ const MODE_NAMES: Record<string, string> = {
   diagram: "Draw a diagram",
   ...Object.fromEntries(MORE),
 };
-const NEXT: [Action, string][] = [
-  ["simple", "Simpler"],
-  ["example", "Examples"],
-  ["analogy", "Analogy"],
-  ["prerequisites", "Prerequisites"],
-  ["diagram", "Diagram"],
-  ["quiz", "Quiz me"],
-];
+const NEXT = [
+  ["simple", "Simpler", Feather],
+  ["example", "Examples", Shapes],
+  ["analogy", "Analogy", Sparkle],
+  ["prerequisites", "Prerequisites", ListChecks],
+  ["diagram", "Diagram", Workflow],
+  ["quiz", "Quiz me", CircleHelp],
+] as const;
 
 export default function TutorPanel({ documentId, highlight, request, onHandled, onJump, onClose }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -124,6 +124,9 @@ export default function TutorPanel({ documentId, highlight, request, onHandled, 
   return (
     <div className="tutor">
       <header className="row">
+        <span className="tutor-mark" aria-hidden>
+          <GraduationCap size={17} />
+        </span>
         <h2>Tutor</h2>
         <span className="grow" />
         <select aria-label="Explanation language" value={language} onChange={(e) => setLanguage(e.target.value)}>
@@ -141,7 +144,17 @@ export default function TutorPanel({ documentId, highlight, request, onHandled, 
         </p>
       )}
       <div className="thread" aria-live="polite">
-        {!highlight && <p className="muted">Select a sentence or paragraph, then choose what you want to know.</p>}
+        {!highlight && (
+          <div className="howto">
+            <TextSelect size={28} aria-hidden />
+            <strong>Stuck on something?</strong>
+            <ol>
+              <li>Select a sentence or paragraph.</li>
+              <li>Choose Explain, Diagram or Quiz me.</li>
+              <li>Ask follow-up questions until it makes sense.</li>
+            </ol>
+          </div>
+        )}
         {highlight && (
           <blockquote>
             <mark>{highlight.quote.length > 280 ? highlight.quote.slice(0, 280) + "…" : highlight.quote}</mark>
@@ -172,23 +185,29 @@ export default function TutorPanel({ documentId, highlight, request, onHandled, 
           />
         ))}
         {streaming && <Answer content={streaming} citations={[]} onJump={onJump} />}
-        {busy && <p className="muted">{busy}…</p>}
+        {busy && (
+          <p className="working" role="status">
+            <span aria-hidden />
+            {busy}…
+          </p>
+        )}
         <ErrorText>{error}</ErrorText>
         <div ref={end} />
       </div>
       {highlight && (
         <footer>
           <div className="chips">
-            {NEXT.map(([action, label]) => (
+            {NEXT.map(([action, label, Icon]) => (
               <button type="button" key={action} disabled={!!busy} onClick={() => run(action)}>
+                <Icon size={14} aria-hidden />
                 {label}
               </button>
             ))}
           </div>
           <form onSubmit={followUp} className="row">
             <input name="q" maxLength={1000} placeholder="Ask a follow-up question" aria-label="Follow-up question" />
-            <button className="primary" disabled={!!busy}>
-              Ask
+            <button className="primary" disabled={!!busy} aria-label="Ask" title="Ask">
+              <Send size={16} aria-hidden />
             </button>
           </form>
         </footer>
