@@ -14,6 +14,11 @@ from .tutor import AI_LIMIT, DiagramRequest, get_provider_or_503
 router = APIRouter(prefix="/api", tags=["quizzes"])
 
 
+def trap(question: dict, chosen: int) -> str:
+    traps = question.get("traps") or []
+    return traps[chosen] if chosen != question["answer"] and chosen < len(traps) else ""
+
+
 def graded(quiz: Quiz, attempt: Attempt) -> dict:
     return {
         "score": attempt.score,
@@ -24,6 +29,7 @@ def graded(quiz: Quiz, attempt: Attempt) -> dict:
                 "answer": q["answer"],
                 "correct": chosen == q["answer"],
                 "explanation": q["explanation"],
+                "misconception": trap(q, chosen),
                 "page": q["page"],
                 "block_idx": q["block_idx"],
             }
@@ -38,6 +44,8 @@ def public(db: Session, quiz: Quiz) -> dict:
     return {
         "id": quiz.id,
         "highlight_id": quiz.highlight_id,
+        "concept_id": quiz.concept_id,
+        "difficulty": quiz.difficulty,
         "questions": [{"prompt": q["prompt"], "options": q["options"]} for q in quiz.questions],
         "last_attempt": graded(quiz, last) if last else None,
     }

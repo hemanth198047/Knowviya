@@ -7,7 +7,7 @@ import type { AIStatus, Highlight, Jump, Message, Quiz } from "../types";
 import Answer from "./Answer";
 import QuizCard from "./QuizCard";
 
-export type Request = { highlightId: number; action: Action; key: number };
+export type Request = { highlightId: number; action: Action; question?: string; key: number };
 
 type Props = {
   documentId: number;
@@ -105,7 +105,7 @@ export default function TutorPanel({ documentId, highlight, request, onHandled, 
   useEffect(() => {
     if (!request || request.highlightId !== loadedFor || busy) return;
     onHandled();
-    void run(request.action);
+    void run(request.action, request.question);
   }, [request, loadedFor, busy, run, onHandled]);
 
   useEffect(() => {
@@ -163,7 +163,13 @@ export default function TutorPanel({ documentId, highlight, request, onHandled, 
           ),
         )}
         {quizzes.map((q) => (
-          <QuizCard key={q.id} quiz={q} onJump={onJump} />
+          <QuizCard
+            key={q.id}
+            documentId={documentId}
+            quiz={q}
+            onJump={onJump}
+            onTeach={(question) => void run("standard", question)}
+          />
         ))}
         {streaming && <Answer content={streaming} citations={[]} onJump={onJump} />}
         {busy && <p className="muted">{busy}…</p>}

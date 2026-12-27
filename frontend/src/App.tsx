@@ -1,24 +1,26 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import AuthScreen from "./AuthScreen";
+import Progress from "./learning/Progress";
+import Review from "./learning/Review";
 import Library from "./Library";
 import Workspace from "./reader/Workspace";
 import type { User } from "./types";
 
-function useRoute() {
+function useHash() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
     addEventListener("hashchange", update);
     return () => removeEventListener("hashchange", update);
   }, []);
-  const match = hash.match(/^#\/doc\/(\d+)$/);
-  return match ? Number(match[1]) : null;
+  return hash;
 }
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const documentId = useRoute();
+  const hash = useHash();
+  const [, documentId, conceptId] = hash.match(/^#\/doc\/(\d+)(?:\/concept\/(\d+))?$/) ?? [];
 
   useEffect(() => {
     api<User>("/auth/me").then(setUser, () => setUser(null));
@@ -26,7 +28,12 @@ export default function App() {
 
   if (user === undefined) return <p className="center muted">Loading…</p>;
   if (!user) return <AuthScreen onSignedIn={setUser} />;
-  if (documentId) return <Workspace key={documentId} documentId={documentId} />;
+  if (documentId)
+    return (
+      <Workspace key={hash} documentId={Number(documentId)} concept={conceptId ? Number(conceptId) : null} />
+    );
+  if (hash === "#/review") return <Review />;
+  if (hash === "#/progress") return <Progress />;
   return (
     <Library
       user={user}

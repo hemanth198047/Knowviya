@@ -3,7 +3,16 @@ import { api } from "../api";
 import { ErrorText } from "../components/ui";
 import type { Jump, Quiz, QuizResult } from "../types";
 
-export default function QuizCard({ quiz, onJump }: { quiz: Quiz; onJump: (to: Omit<Jump, "key">) => void }) {
+type Props = {
+  documentId: number;
+  quiz: Quiz;
+  onJump: (to: Omit<Jump, "key">) => void;
+  onChecked?: () => void;
+  onTeach?: (question: string) => void;
+};
+
+export default function QuizCard({ documentId, quiz, onJump, onChecked, onTeach }: Props) {
+  const [saved, setSaved] = useState<number[]>([]);
   const [chosen, setChosen] = useState<number[]>(quiz.last_attempt?.results.map((r) => r.chosen) ?? []);
   const [result, setResult] = useState<QuizResult | null>(quiz.last_attempt);
   const [error, setError] = useState("");
@@ -13,6 +22,21 @@ export default function QuizCard({ quiz, onJump }: { quiz: Quiz; onJump: (to: Om
     try {
       setResult(await api<QuizResult>(`/quizzes/${quiz.id}/attempts`, "POST", { answers: chosen }));
       setError("");
+      onChecked?.();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function makeCard(index: number) {
+    const q = quiz.questions[index];
+    const r = result!.results[index];
+    try {
+      await api(`/documents/${documentId}/cards`, "POST", {
+        front: q.prompt,
+        back: `${q.options[r.answer]}\n\n${r.explanation}`,
+      });
+      setSaved((s) => [...s, index]);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -39,6 +63,7 @@ export default function QuizCard({ quiz, onJump }: { quiz: Quiz; onJump: (to: Om
               </label>
             ))}
             {marked && <p>{marked.explanation}</p>}
+            {marked?.misconception && <p className="mixup">Likely mix-up: {marked.misconception}</p>}
           </fieldset>
         );
       })}
@@ -51,14 +76,29 @@ export default function QuizCard({ quiz, onJump }: { quiz: Quiz; onJump: (to: Om
           {result.results.map(
             (r, i) =>
               !r.correct && (
-                <button
-                  type="button"
-                  className="link"
-                  key={i}
-                  onClick={() => onJump({ page: r.page, block_idx: r.block_idx })}
-                >
-                  Reread the source for question {i + 1}
-                </button>
+                <div className="missed" key={i}>
+                  <span>Question {i + 1}:</span>
+                  <button type="button" className="link" onClick={() => onJump({ page: r.page, block_idx: r.block_idx })}>
+                    Reread the source
+                  </button>
+                  {onTeach && (
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() =>
+                        onTeach(
+                          `I answered "${quiz.questions[i].options[r.chosen]}" to "${quiz.questions[i].prompt}", which is wrong. ` +
+                            "Explain my mistake, teach the missing idea another way and give a worked example.",
+                        )
+                      }
+                    >
+                      Teach me this
+                    </button>
+                  )}
+                  <button type="button" className="link" disabled={saved.includes(i)} onClick={() => makeCard(i)}>
+                    {saved.includes(i) ? "Flashcard saved" : "Make flashcard"}
+                  </button>
+                </div>
               ),
           )}
           <button type="button" onClick={() => (setResult(null), setChosen([]))}>

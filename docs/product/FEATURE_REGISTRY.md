@@ -18,7 +18,9 @@ AI features are at most **Tested** until run against a real model.
 | VIS-001 | Mermaid diagrams | Tested with stub | tutor/Diagram.tsx |
 | TEST-001 | Multiple-choice quiz, grading, saved results | Tested with stub | routes/quizzes.py |
 | NOTE-001 | Notes | Tested | routes/notes.py |
-| MAST-001 | Mastery tracking | Planned (Phase 2) | |
-| MAST-002 | Concepts, prerequisites, knowledge graph | Planned (Phase 2) | |
-| CARD-001 | Flashcards with FSRS | Planned (Phase 2) | |
+| MAST-001 | Mastery estimate from first-time answers, confidence kept separate | Tested | mastery.py |
+| MAST-002 | Concept extraction, prerequisites, concept map (per document) | Tested with stub | routes/learning.py, learning/ |
+| TEST-002 | Practice difficulty follows estimate; misconception note; reteach | Tested with stub | routes/learning.py, tutor/QuizCard.tsx |
+| CARD-001 | Flashcards (concept, missed question, manual) with FSRS review | Tested | routes/learning.py, learning/Review.tsx |
+| STAT-001 | Progress summary and study-next list | Tested | learning/Progress.tsx |
 | Phase 3-6 | See MASTER_REQUIREMENTS sections 58-61 | Planned | |

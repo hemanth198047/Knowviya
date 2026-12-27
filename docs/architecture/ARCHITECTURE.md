@@ -12,8 +12,11 @@ Browser (React, pdf.js) -> FastAPI (one process) -> SQLite or PostgreSQL, files 
 | `ai/tutor.py` | Prompts, validated JSON for quizzes and diagrams, citation checking |
 | `routes/tutor.py` | Highlights, streamed explanations (SSE), cache, diagrams |
 | `routes/quizzes.py`, `routes/notes.py` | Server-side grading, notes |
+| `mastery.py` | Mastery states from first-attempt evidence (recency and difficulty weighted) |
+| `routes/learning.py` | Concepts, prerequisites, practice, FSRS flashcards, progress |
 
 ## Data
+`concepts` n-n via `prerequisites`; `cards` 1-n `reviews`. Mastery is computed on read, never stored.
 `users` 1-n `documents` 1-n `blocks`; `highlights` 1-n `messages`; `quizzes` 1-n `attempts`; `notes`.
 Schema source: `app/models.py` and `migrations/`. Every user-owned row is reached through an ownership check.
 

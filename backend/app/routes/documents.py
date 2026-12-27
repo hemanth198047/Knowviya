@@ -60,6 +60,7 @@ def public(doc: Document) -> dict:
         "error": doc.error,
         "page_count": doc.page_count,
         "last_page": doc.last_page,
+        "concepts_read_to": doc.concepts_read_to,
         "created_at": doc.created_at.isoformat() + "Z",
     }
 

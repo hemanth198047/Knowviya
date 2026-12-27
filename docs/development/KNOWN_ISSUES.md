@@ -13,3 +13,8 @@
 - Keyword retrieval only; no embeddings.
 - Accessibility has not been audited against WCAG 2.2 AA.
 - Before commercial use: repository is public under MIT; psycopg is LGPL-3.0.
+- Concepts and the concept map are per document; no cross-document graph. Concepts cannot be edited or deleted one by one.
+- Prerequisites are the model's suggestion and are not checked.
+- Flashcard reviews do not feed the mastery estimate. No retention trends, reading time or weekly charts yet.
+- Mastery thresholds (`mastery.py`) are chosen by judgement, not evaluated.
+- "Try again" on a quiz is for practice; it does not change the estimate.

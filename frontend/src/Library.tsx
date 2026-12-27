@@ -56,7 +56,9 @@ export default function Library({ user, onSignOut }: { user: User; onSignOut: ()
       <header className="bar">
         <strong className="brand">Knowviya</strong>
         <span className="grow" />
-        <span className="muted">{user.name}</span>
+        <a href="#/review">Review</a>
+        <a href="#/progress">Progress</a>
+        <span className="muted user-name">{user.name}</span>
         <IconButton label="Sign out" onClick={onSignOut}>
           <LogOut size={18} />
         </IconButton>

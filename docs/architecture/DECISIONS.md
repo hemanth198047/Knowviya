@@ -9,3 +9,6 @@
 | D5 | pdf.js shows the original file; highlights store page, quote and page-relative boxes | Originals are never modified, boxes stay valid | Editing PDFs | DOCX/TXT use block offsets instead |
 | D6 | Ollama default; remote AI hosts refused unless `KNOWVIYA_ALLOW_REMOTE_AI=true` | Privacy, no paid dependency | Cloud API by default | Needs a local model for AI features |
 | D7 | Opaque server sessions in HttpOnly cookie + required custom header | Revocable, simple CSRF defence | JWT | Session table lookup per request |
+| D8 | Mastery derived on read from first attempts only | No stale state; repeated quizzes cannot inflate it | Stored score updated per attempt | Query grows with history |
+| D9 | `fsrs` library for scheduling | Maintained, MIT | Own algorithm | None |
+| D10 | Concepts extracted one section (~6000 characters) at a time, on request | Token budget, small local models | Whole document on upload | User clicks to read further |

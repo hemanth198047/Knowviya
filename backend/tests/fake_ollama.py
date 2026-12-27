@@ -11,6 +11,17 @@ requests_seen: list[dict] = []
 def reply_for(body: dict) -> str:
     schema = body.get("format") or {}
     properties = schema.get("properties", {})
+    if "concepts" in properties:
+        return json.dumps(
+            {
+                "concepts": [
+                    {"name": "Photosynthesis", "definition": "Making food from light.", "source": 2,
+                     "prerequisites": ["Chlorophyll", "Energy"]},
+                    {"name": "Chlorophyll", "definition": "A light-absorbing pigment.", "source": 3,
+                     "prerequisites": ["Photosynthesis"]},
+                ]
+            }
+        )
     if "questions" in properties:
         return json.dumps(
             {
@@ -20,6 +31,7 @@ def reply_for(body: dict) -> str:
                         "options": ["Right", "Wrong one", "Wrong two", "Wrong three"],
                         "answer": 0,
                         "explanation": f"Stub explanation {n}.",
+                        "traps": ["", "Stub mix-up", "Stub mix-up", "Stub mix-up"],
                         "source": 1,
                     }
                     for n in (1, 2, 3)

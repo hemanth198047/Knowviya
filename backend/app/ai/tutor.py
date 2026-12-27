@@ -71,6 +71,7 @@ class Question(BaseModel):
     answer: int
     explanation: str = Field(min_length=1, max_length=1000)
     source: int = 1
+    traps: list[str] = Field(default_factory=list)  # per option: the misunderstanding behind choosing it
 
     @field_validator("options")
     @classmethod
@@ -115,12 +116,29 @@ def structured(provider: Provider, messages: list[dict], model: type[BaseModel])
     raise AIError("The AI model did not return a usable answer. Try again, or use a stronger model.")
 
 
-def make_quiz(provider: Provider, quote: str, blocks: list[Block], language: str) -> list[dict]:
+DIFFICULTY = {
+    "recall": "test understanding (not recall of wording)",
+    "apply": "require applying the idea to a concrete case",
+    "transfer": "require using the idea in an unfamiliar situation that the passages do not mention",
+}
+
+
+def make_quiz(
+    provider: Provider,
+    quote: str,
+    blocks: list[Block],
+    language: str,
+    difficulty: str = "recall",
+    avoid: list[str] | None = None,
+) -> list[dict]:
     task = (
-        "Write 3 multiple-choice questions that test understanding (not recall of wording) of the selection. "
+        f"Write 3 multiple-choice questions about the selection that {DIFFICULTY[difficulty]}. "
         "Each has 4 options and exactly one correct one; `answer` is its 0-based index; `explanation` says why; "
-        "`source` is the number of the supporting passage. Reply as JSON."
+        "`source` is the number of the supporting passage; `traps` has one entry per option naming the "
+        "misunderstanding that would lead someone to pick it (empty for the correct one). Reply as JSON."
     )
+    if avoid:
+        task += "\nDo not repeat or reword these earlier questions:\n- " + "\n- ".join(avoid)
     reply = structured(provider, [system(language), selection_prompt(quote, blocks, task)], QuizReply)
     out = []
     for q in reply.questions:
@@ -132,6 +150,7 @@ def make_quiz(provider: Provider, quote: str, blocks: list[Block], language: str
             {
                 "prompt": q.prompt,
                 "options": [q.options[i] for i in order],
+                "traps": [q.traps[i] if i < len(q.traps) else "" for i in order],
                 "answer": order.index(q.answer),
                 "explanation": q.explanation,
                 "page": block.page,
@@ -150,3 +169,24 @@ def make_diagram(provider: Provider, quote: str, blocks: list[Block], language: 
         "Reply as JSON with `diagram` (Mermaid source) and `caption` (one sentence)."
     )
     return structured(provider, [system(language), selection_prompt(quote, blocks, task)], DiagramReply)
+
+
+class FoundConcept(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    definition: str = Field(min_length=3, max_length=600)
+    source: int = 1
+    prerequisites: list[str] = Field(default_factory=list, max_length=5)
+
+
+class ConceptReply(BaseModel):
+    concepts: list[FoundConcept] = Field(min_length=1, max_length=12)
+
+
+def find_concepts(provider: Provider, blocks: list[Block], language: str) -> list[FoundConcept]:
+    task = (
+        "List the most important concepts taught in these passages (at most 8). For each give `name`, a one or two "
+        "sentence `definition` based on the passages, `source` (passage number) and `prerequisites` (names of ideas "
+        "a reader must understand first; reuse the exact names of listed concepts where possible). Reply as JSON."
+    )
+    message = {"role": "user", "content": f"{passages(blocks)}\n\n{task}"}
+    return structured(provider, [system(language), message], ConceptReply).concepts

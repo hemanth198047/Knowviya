@@ -11,7 +11,7 @@ from sqlalchemy import select
 from .config import ROOT, get_settings
 from .db import session_factory
 from .models import Document
-from .routes import auth, documents, notes, quizzes, tutor
+from .routes import auth, documents, learning, notes, quizzes, tutor
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 CSP = (
@@ -57,7 +57,7 @@ def create_app() -> FastAPI:
             response.headers["Content-Security-Policy"] = CSP
         return response
 
-    for module in (auth, documents, tutor, quizzes, notes):
+    for module in (auth, documents, tutor, quizzes, notes, learning):
         app.include_router(module.router)
 
     web = ROOT / "frontend" / "dist"

@@ -119,14 +119,14 @@ mark { background: linear-gradient(transparent 12%, var(--mark) 12% 92%, transpa
 
 .workspace { height: 100dvh; display: flex; flex-direction: column; }
 .panes { flex: 1; display: flex; min-height: 0; position: relative; }
-.side-pane { width: 17rem; flex: none; overflow: auto; background: var(--surface); border-right: 1px solid var(--line); }
+.side-pane { width: 18.5rem; flex: none; overflow: auto; background: var(--surface); border-right: 1px solid var(--line); }
 .desk { flex: 1; min-width: 0; overflow: auto; padding: 1rem; }
 .tutor-pane { position: relative; flex: none; background: var(--surface); border-left: 1px solid var(--line); min-height: 0; }
 .resizer { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; }
 
 .doc-panel { padding: 0.75rem; }
-.tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; }
-.tabs button { border: 0; background: none; color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.1rem; margin-bottom: 0.75rem; }
+.tabs button { border: 0; padding: 0.4rem 0.45rem; font-size: 0.9rem; background: none; color: var(--muted); }
 .tabs button[data-state="active"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 .list button { width: 100%; text-align: left; border: 0; background: none; }
 .list button:hover, .list button.current { background: var(--accent-soft); }
@@ -216,3 +216,23 @@ mark { background: linear-gradient(transparent 12%, var(--mark) 12% 92%, transpa
 @media (prefers-reduced-motion: no-preference) {
   .flash { transition: background 0.4s; }
 }
+
+.badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.list .badge { display: table; margin-top: 0.15rem; }
+.badge-learning, .badge-revision { color: var(--bad); border-color: currentcolor; }
+.badge-partial, .badge-practicing { color: var(--accent); border-color: currentcolor; }
+.badge-proficient, .badge-mastered { color: var(--ok); border-color: currentcolor; }
+.wrap { flex-wrap: wrap; }
+.confidence { border: 0; padding: 0; margin: 1.25rem 0; }
+.confidence legend { font-weight: 600; padding: 0; }
+.confidence label { margin-right: 0.9rem; white-space: nowrap; }
+.confidence small { display: block; }
+.mixup { color: var(--bad); }
+.missed { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.flashcard { background: var(--surface); border-radius: 10px; padding: 1.5rem; }
+.flashcard .front { font: 600 1.3rem/1.5 var(--read); white-space: pre-wrap; }
+.flashcard .back { font: 1.1rem/1.7 var(--read); white-space: pre-wrap; border-top: 1px solid var(--line); padding-top: 1rem; }
+.scroll { overflow-x: auto; }
+.scroll table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.scroll th, .scroll td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line); }
+@media (max-width: 600px) { .user-name { display: none; } }

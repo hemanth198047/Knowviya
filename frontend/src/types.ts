@@ -8,6 +8,7 @@ export type Doc = {
   error: string | null;
   page_count: number;
   last_page: number;
+  concepts_read_to: number;
   duplicate?: boolean;
 };
 export type Block = { idx: number; page: number; kind: "heading" | "paragraph"; level: number; text: string };
@@ -33,11 +34,21 @@ export type Message = {
 export type QuizResult = {
   score: number;
   total: number;
-  results: { chosen: number; answer: number; correct: boolean; explanation: string; page: number; block_idx: number }[];
+  results: {
+    chosen: number;
+    answer: number;
+    correct: boolean;
+    explanation: string;
+    misconception: string;
+    page: number;
+    block_idx: number;
+  }[];
 };
 export type Quiz = {
   id: number;
   highlight_id: number | null;
+  concept_id: number | null;
+  difficulty: "recall" | "apply" | "transfer";
   questions: { prompt: string; options: string[] }[];
   last_attempt: QuizResult | null;
 };
@@ -45,3 +56,16 @@ export type Note = { id: number; body: string; highlight_id: number | null; upda
 export type AIStatus = { ready: boolean; problem: string | null; model: string | null; local: boolean };
 /** Where the reader should scroll to; `key` makes repeated jumps to the same place work. */
 export type Jump = { page: number; block_idx?: number; snippet?: string; key: number };
+export type Concept = {
+  id: number;
+  document_id: number;
+  name: string;
+  definition: string;
+  block_idx: number | null;
+  confidence: number | null;
+  requires: number[];
+  state: string;
+  score: number;
+  answers: number;
+};
+export type Card = { id: number; document_id: number; front: string; back: string; due: string };

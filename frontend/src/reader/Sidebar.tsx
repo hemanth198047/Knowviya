@@ -3,7 +3,8 @@ import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { ErrorText, IconButton } from "../components/ui";
-import type { Block, Highlight, Jump, Note } from "../types";
+import { StateBadge } from "../learning/state";
+import type { Block, Concept, Highlight, Jump, Note } from "../types";
 
 type Props = {
   documentId: number;
@@ -16,12 +17,34 @@ type Props = {
   onNotes: (notes: Note[]) => void;
   tab: string;
   onTab: (tab: string) => void;
+  concepts: Concept[];
+  conceptId: number | null;
+  onConcept: (id: number) => void;
+  onExtract: () => void;
+  extracting: boolean;
+  readTo: number;
+  moreToRead: boolean;
+  extractError: string;
 };
 
 export default function Sidebar(props: Props) {
   const { documentId, blocks, highlights, activeId, onJump, onOpen, notes, onNotes, tab, onTab } = props;
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [cardMessage, setCardMessage] = useState("");
+  const { concepts, conceptId, onConcept, onExtract, extracting, readTo, moreToRead, extractError } = props;
+
+  async function addCard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      await api(`/documents/${documentId}/cards`, "POST", Object.fromEntries(new FormData(form)));
+      form.reset();
+      setCardMessage("Flashcard saved.");
+    } catch (e) {
+      setCardMessage((e as Error).message);
+    }
+  }
   const headings = blocks.filter((b) => b.kind === "heading");
   const found = query.length > 1 ? blocks.filter((b) => b.text.toLowerCase().includes(query.toLowerCase())) : [];
   const goTo = (b: Block) => onJump({ page: b.page, block_idx: b.idx, snippet: b.text });
@@ -54,7 +77,8 @@ export default function Sidebar(props: Props) {
     <Tabs.Root className="doc-panel" value={tab} onValueChange={onTab}>
       <Tabs.List className="tabs" aria-label="Document panels">
         <Tabs.Trigger value="contents">Contents</Tabs.Trigger>
-        <Tabs.Trigger value="marks">Highlights</Tabs.Trigger>
+        <Tabs.Trigger value="concepts">Concepts</Tabs.Trigger>
+        <Tabs.Trigger value="marks">Marks</Tabs.Trigger>
         <Tabs.Trigger value="notes">Notes</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="contents">
@@ -76,6 +100,25 @@ export default function Sidebar(props: Props) {
         </ul>
         {query.length > 1 && !found.length && <p className="muted">No matches.</p>}
         {query.length < 2 && !headings.length && <p className="muted">This document has no headings.</p>}
+      </Tabs.Content>
+      <Tabs.Content value="concepts">
+        {!concepts.length && <p className="muted">Find the ideas this document teaches, then practise them.</p>}
+        <ul className="list">
+          {concepts.map((c) => (
+            <li key={c.id}>
+              <button type="button" className={c.id === conceptId ? "current" : ""} onClick={() => onConcept(c.id)}>
+                {c.name}
+                <StateBadge state={c.state} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ErrorText>{extractError}</ErrorText>
+        {moreToRead && (
+          <button type="button" className="primary" disabled={extracting} onClick={onExtract}>
+            {extracting ? "Reading…" : readTo ? "Read the next section" : "Find concepts"}
+          </button>
+        )}
       </Tabs.Content>
       <Tabs.Content value="marks">
         {!highlights.length && <p className="muted">Select text in the document to make your first highlight.</p>}
@@ -104,6 +147,15 @@ export default function Sidebar(props: Props) {
           <button className="primary">Save note</button>
         </form>
         <ErrorText>{error}</ErrorText>
+        <details>
+          <summary>New flashcard</summary>
+          <form onSubmit={addCard} className="stack">
+            <textarea name="front" rows={2} required aria-label="Card question" placeholder="Question" />
+            <textarea name="back" rows={3} required aria-label="Card answer" placeholder="Answer" />
+            <button>Save flashcard</button>
+            <small role="status">{cardMessage}</small>
+          </form>
+        </details>
         <ul className="notes">
           {notes.map((n) => (
             <li key={n.id}>

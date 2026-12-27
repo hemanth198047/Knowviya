@@ -1,8 +1,9 @@
 # Next action
 
-**PHASE2-1: Mastery, flashcards, concepts** (FEATURE_REGISTRY MAST-001/002, CARD-001; requirements 19-21, 25, 31).
-Files: `app/models.py`, new `routes/learning.py`, `ai/tutor.py`, `frontend/src`.
-Accept: concepts extracted with source links; mastery from recorded evidence only; FSRS review queue survives reload.
-Verify: `pytest` and `python -m tests.e2e`.
+**AI-VERIFY (owner):** run with Ollama on the RTX 3060. Check explanation accuracy and citations, quiz correctness,
+diagram parse rate, concept and prerequisite quality, and latency. Record results in KNOWN_ISSUES.md.
+Tune prompts in `backend/app/ai/tutor.py` from what fails.
 
-**Owner:** run with Ollama and report answer quality, quiz validity and speed on the RTX 3060.
+**Then PHASE3-1: OCR for scanned PDFs and images** (requirements 11-12, 58). Files: `app/parsing.py`,
+`routes/documents.py`. Candidate: Tesseract (check licence and Windows install). Accept: a scanned page can be
+highlighted and cited. Verify: `pytest` and `python -m tests.e2e`.

@@ -2,11 +2,13 @@ import { ArrowLeft, Minus, PanelLeft, PanelRight, Plus, SunMoon } from "lucide-r
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { ErrorText, IconButton } from "../components/ui";
+import ConceptPanel from "../learning/ConceptPanel";
 import TutorPanel, { type Request } from "../tutor/TutorPanel";
-import type { Block, Doc, Highlight, Jump, Note } from "../types";
+import type { Block, Concept, Doc, Highlight, Jump, Note } from "../types";
 import PdfView from "./PdfView";
 import SelectionMenu, { type Action } from "./SelectionMenu";
 import { readSelection, type Picked } from "./selection";
+import { codePoints, sliceByCodePoints } from "./text";
 import Sidebar from "./Sidebar";
 import TextView from "./TextView";
 
@@ -26,21 +28,25 @@ const store = (key: string, value: string) => {
   }
 };
 
-export default function Workspace({ documentId }: { documentId: number }) {
+export default function Workspace({ documentId, concept }: { documentId: number; concept: number | null }) {
   const wide = window.innerWidth > 900;
   const [doc, setDoc] = useState<Doc | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [error, setError] = useState("");
+  const [concepts, setConcepts] = useState<Concept[]>([]);
+  const [conceptId, setConcept] = useState<number | null>(concept);
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [activeId, setActive] = useState<number | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
   const [jump, setJump] = useState<Jump | null>(null);
   const [page, setPage] = useState(1);
   const [left, setLeft] = useState(wide);
-  const [right, setRight] = useState(false);
-  const [tab, setTab] = useState("contents");
+  const [right, setRight] = useState(concept !== null);
+  const [tab, setTab] = useState(concept !== null ? "concepts" : "contents");
   const [zoom, setZoom] = useState(() => Number(stored("zoom", "1")));
   const [theme, setTheme] = useState(() => stored("theme", "light"));
   const [panelWidth, setPanelWidth] = useState(420);
@@ -63,6 +69,55 @@ export default function Workspace({ documentId }: { documentId: number }) {
       (e) => setError(e.message),
     );
   }, [documentId]);
+
+  const loadConcepts = useCallback(
+    () => api<Concept[]>(`/documents/${documentId}/concepts`).then(setConcepts, (e) => setExtractError(e.message)),
+    [documentId],
+  );
+  useEffect(() => void loadConcepts(), [loadConcepts]);
+
+  async function extract() {
+    setExtracting(true);
+    setExtractError("");
+    try {
+      const reply = await api<{ concepts: Concept[]; next_block: number | null }>(
+        `/documents/${documentId}/concepts`,
+        "POST",
+        // continue after the last section already read
+        { from_block: doc?.concepts_read_to ?? 0 },
+      );
+      setConcepts(reply.concepts);
+      const readTo = reply.next_block ?? blocks.length;
+      setDoc((d) => d && { ...d, concepts_read_to: readTo });
+    } catch (e) {
+      setExtractError((e as Error).message);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  /** Opens an explanation of the passage that teaches a concept. */
+  async function teach(target: Concept, question?: string) {
+    const block = blocks.find((b) => b.idx === target.block_idx);
+    if (!block) return;
+    const quote = sliceByCodePoints(block.text, 0, 4000);
+    try {
+      const mark = await api<Highlight>(`/documents/${documentId}/highlights`, "POST", {
+        page: block.page,
+        block_idx: block.idx,
+        start: 0,
+        end: codePoints(quote),
+        quote,
+        rects: [],
+      });
+      setHighlights((all) => [...all.filter((h) => h.id !== mark.id), mark].sort((a, b) => a.id - b.id));
+      setConcept(null);
+      setActive(mark.id);
+      setRequest({ highlightId: mark.id, action: "standard", question, key: Date.now() });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -101,6 +156,7 @@ export default function Workspace({ documentId }: { documentId: number }) {
   }, []);
 
   const open = useCallback((id: number) => {
+    setConcept(null);
     setActive(id);
     setRequest(null);
     setRight(true);
@@ -112,6 +168,7 @@ export default function Workspace({ documentId }: { documentId: number }) {
       let mark = await api<Highlight>(`/documents/${documentId}/highlights`, "POST", picked.selection);
       if (action === "difficult") mark = await api<Highlight>(`/highlights/${mark.id}`, "PATCH", { difficult: true });
       setHighlights((all) => [...all.filter((h) => h.id !== mark.id), mark].sort((a, b) => a.id - b.id));
+      setConcept(null);
       setActive(mark.id);
       window.getSelection()?.removeAllRanges();
       setPicked(null);
@@ -183,6 +240,18 @@ export default function Workspace({ documentId }: { documentId: number }) {
               onNotes={setNotes}
               tab={tab}
               onTab={setTab}
+              concepts={concepts}
+              conceptId={conceptId}
+              onConcept={(id) => {
+                setConcept(id);
+                setRight(true);
+                if (window.innerWidth <= 900) setLeft(false);
+              }}
+              onExtract={extract}
+              extracting={extracting}
+              readTo={doc?.concepts_read_to ?? 0}
+              moreToRead={(doc?.concepts_read_to ?? 0) < blocks.length}
+              extractError={extractError}
             />
           </aside>
         )}
@@ -210,6 +279,22 @@ export default function Workspace({ documentId }: { documentId: number }) {
         {right && (
           <aside className="tutor-pane" style={{ width: panelWidth }}>
             <div className="resizer" onPointerDown={startResize} aria-hidden />
+            {concepts.find((c) => c.id === conceptId) ? (
+              <ConceptPanel
+                key={conceptId}
+                concept={concepts.find((c) => c.id === conceptId)!}
+                all={concepts}
+                onSelect={setConcept}
+                onChanged={loadConcepts}
+                onTeach={teach}
+                onJump={(c) => {
+                  const block = blocks.find((b) => b.idx === c.block_idx);
+                  if (block) onJump({ page: block.page, block_idx: block.idx, snippet: block.text });
+                }}
+                onJumpTo={onJump}
+                onClose={() => setRight(false)}
+              />
+            ) : (
             <TutorPanel
               documentId={documentId}
               highlight={active}
@@ -218,6 +303,7 @@ export default function Workspace({ documentId }: { documentId: number }) {
               onJump={onJump}
               onClose={() => setRight(false)}
             />
+            )}
           </aside>
         )}
       </div>
