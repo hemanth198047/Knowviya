@@ -88,6 +88,8 @@ def create_highlight(
     if body.block_idx is not None:
         block = db.scalar(select(Block).where(Block.document_id == doc.id, Block.idx == body.block_idx))
         piece = squash(block.text[body.start or 0 : body.end]) if block else ""
+        if block:
+            body.page = block.page  # reflowed views do not know the slide, sheet or chapter
         if not piece or not squash(body.quote).startswith(piece[:40]):
             raise HTTPException(422, "The selection does not match the document.")
     same = select(Highlight).where(

@@ -40,7 +40,14 @@ export default function TextView({ blocks, highlights, activeId, onOpen, jump }:
   return (
     <article className="reflow" ref={root}>
       {blocks.map((block) => {
-        const Tag = block.kind === "heading" ? (block.level <= 1 ? "h2" : "h3") : "p";
+        const Tag =
+          block.kind === "heading"
+            ? block.level <= 1
+              ? "h2"
+              : "h3"
+            : block.kind === "code" || block.kind === "table"
+              ? "pre"
+              : "p";
         return (
           <Tag key={block.idx} data-idx={block.idx}>
             {runs(block, highlights).map((run) =>

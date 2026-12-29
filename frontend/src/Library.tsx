@@ -7,12 +7,15 @@ import type { Summary } from "./learning/Progress";
 import { STUDY_ORDER } from "./learning/state";
 import { isPaged, type Doc, type User } from "./types";
 
+// keep in step with TEXT_EXTENSIONS and ZIP_MARKERS in the backend
+const ACCEPTED =
+  ".pdf,.docx,.pptx,.xlsx,.epub,.txt,.text,.md,.markdown,.csv,.tsv,.htm,.html,.png,.jpg,.jpeg,.tif,.tiff,.webp,.py,.js,.jsx,.ts,.tsx,.java,.c,.h,.cc,.cpp,.hpp,.cs,.go,.rs,.kt,.swift,.sh,.ps1,.sql,.rb,.php,.r,.scala,.dart,.lua,.m,.json,.yaml,.yml,.toml,.ini,.cfg,.xml,.tex,.css";
 const greeting = () => {
   const hour = new Date().getHours();
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 };
 const place = (doc: Doc) =>
-  isPaged(doc) ? `Page ${doc.last_page} of ${doc.page_count}` : `${FORMAT_NAMES[doc.format]} document`;
+  isPaged(doc) ? `Page ${doc.last_page} of ${doc.page_count}` : FORMAT_NAMES[doc.format];
 
 export default function Library({ user }: { user: User }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
@@ -140,11 +143,11 @@ export default function Library({ user }: { user: User }) {
           <label className={`add-book ${over ? "over" : ""}`}>
             {uploading ? <Upload size={24} aria-hidden /> : <Plus size={26} aria-hidden />}
             <strong>{uploading ? "Uploading" : "Add a document"}</strong>
-            <span className="muted">{uploading || "Drop a PDF, Word, text or image file, or browse"}</span>
+            <span className="muted">{uploading || "Drop a book, document, slides, spreadsheet or photo, or browse"}</span>
             <input
               type="file"
               multiple
-              accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.tif,.tiff,.webp"
+              accept={ACCEPTED}
               disabled={!!uploading}
               onChange={(e) => (void upload(e.target.files), (e.target.value = ""))}
             />

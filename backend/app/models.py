@@ -57,7 +57,7 @@ class Block(Base):
     document_id: Mapped[int] = fk("documents.id")
     idx: Mapped[int]
     page: Mapped[int]
-    kind: Mapped[str] = mapped_column(String(12))  # heading | paragraph
+    kind: Mapped[str] = mapped_column(String(12))  # heading | paragraph | code | table
     level: Mapped[int] = mapped_column(default=0)
     text: Mapped[str] = mapped_column(Text)
 

@@ -270,6 +270,7 @@ mark { background: linear-gradient(transparent 8%, var(--mark) 8% 94%, transpare
 .textLayer span.flash { background: #4250c855; }
 .reflow { max-width: 68ch; margin: 0 auto; padding: 3rem clamp(1.25rem, 5vw, 4.5rem); background: var(--surface); border-radius: 4px; box-shadow: var(--lift); font-family: var(--read); line-height: 1.85; }
 .reflow p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reflow pre { font: 0.85rem/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--desk); border-radius: 8px; padding: 0.9rem 1rem; }
 .reflow mark { cursor: pointer; }
 .reflow mark.active { border-bottom: 2px solid var(--accent); }
 .reflow .flash { background: var(--accent-soft); }

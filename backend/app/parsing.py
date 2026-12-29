@@ -13,6 +13,12 @@ MAX_UNZIPPED = 300 * 1024 * 1024
 MAX_BLOCK_CHARS = 2000
 MIN_PAGE_CHARS = 25  # a page with a picture and less text than this is treated as a scan
 IMAGE_FORMATS = ("png", "jpg", "tiff", "webp")
+ZIP_MARKERS = {
+    "word/document.xml": "docx",
+    "ppt/presentation.xml": "pptx",
+    "xl/workbook.xml": "xlsx",
+    "META-INF/container.xml": "epub",
+}
 
 
 class UnsupportedDocument(ValueError):
@@ -42,18 +48,25 @@ def detect_format(data: bytes, filename: str) -> str:
     if data.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
-                if "word/document.xml" not in z.namelist():
-                    raise UnsupportedDocument("This archive is not a Word (.docx) document.")
+                names = set(z.namelist())
+                fmt = next((fmt for part, fmt in ZIP_MARKERS.items() if part in names), None)
+                if fmt is None:
+                    raise UnsupportedDocument("This archive is not a supported document.")
                 if sum(i.file_size for i in z.infolist()) > MAX_UNZIPPED:
                     raise UnsupportedDocument("This document expands to an unsafe size.")
         except zipfile.BadZipFile:
             raise UnsupportedDocument("This file is damaged and cannot be opened.")
-        return "docx"
+        return fmt
     if data.startswith(b"\xd0\xcf\x11\xe0"):
         raise UnsupportedDocument("Old-style or password-protected Office files are not supported. Save as .docx.")
-    if filename.lower().endswith((".txt", ".text")) and b"\x00" not in data[:4096]:
-        return "txt"
-    raise UnsupportedDocument("Only PDF, DOCX, TXT and image files are supported for now.")
+    from .formats import TEXT_EXTENSIONS  # formats.py builds on this module
+
+    extension = filename.lower().rpartition(".")[2]
+    if extension in TEXT_EXTENSIONS and b"\x00" not in data[:4096]:
+        return TEXT_EXTENSIONS[extension]
+    raise UnsupportedDocument(
+        "This file type is not supported. Use PDF, Word, PowerPoint, Excel, EPUB, text, code or an image."
+    )
 
 
 def _split_long(text: str):
@@ -137,14 +150,22 @@ def parse_docx(data: bytes) -> list[ParsedBlock]:
     return blocks
 
 
-def parse_txt(data: bytes) -> list[ParsedBlock]:
+def decode(data: bytes) -> str:
     try:
-        text = data.decode("utf-8-sig")
+        return data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        text = data.decode("cp1252", errors="replace")
-    return [b for para in re.split(r"\r?\n\s*\r?\n", text) for b in _blocks(1, False, para.strip())]
+        return data.decode("cp1252", errors="replace")
+
+
+def parse_txt(data: bytes) -> list[ParsedBlock]:
+    return [b for para in re.split(r"\r?\n\s*\r?\n", decode(data)) for b in _blocks(1, False, para.strip())]
 
 
 def parse(data: bytes, fmt: str, max_pages: int) -> tuple[list[ParsedBlock], int]:
     """Formats that carry their own text. PDFs and images go through routes/documents.py."""
-    return (parse_docx if fmt == "docx" else parse_txt)(data), 1
+    from .formats import ARCHIVES, TEXTS, parse_archive
+
+    if fmt in ARCHIVES:
+        return parse_archive(data, fmt)
+    reader = TEXTS.get(fmt) or (parse_docx if fmt == "docx" else parse_txt)
+    return reader(data), 1

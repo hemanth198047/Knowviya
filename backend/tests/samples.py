@@ -1,6 +1,7 @@
 """Original sample documents generated for tests (no third-party text)."""
 
 import io
+import zipfile
 
 import docx
 import pypdfium2 as pdfium
@@ -73,3 +74,62 @@ def page_image(kind: str) -> bytes:
     out = io.BytesIO()
     _page_pictures()[0].save(out, kind)
     return out.getvalue()
+
+
+def _zipped(parts: dict[str, str]) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for name, body in parts.items():
+            z.writestr(name, body)
+    return out.getvalue()
+
+
+_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+
+
+def _rels(target: str) -> str:
+    return f'<Relationships><Relationship Id="rId1" Target="{target}"/></Relationships>'
+
+
+def slides() -> bytes:
+    def shape(text: str, placeholder: str) -> str:
+        return (
+            f'<p:sp><p:nvSpPr><p:nvPr><p:ph type="{placeholder}"/></p:nvPr></p:nvSpPr>'
+            f"<p:txBody><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>"
+        )
+
+    heading, paragraphs = PAGES[0]
+    return _zipped({
+        "ppt/presentation.xml": f'<p:presentation xmlns:p="{_P}" xmlns:r="{_R}">'
+        '<p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>',
+        "ppt/_rels/presentation.xml.rels": _rels("slides/slide1.xml"),
+        "ppt/slides/slide1.xml": f'<p:sld xmlns:p="{_P}" xmlns:a="{_A}"><p:cSld><p:spTree>'
+        + shape(heading, "title") + shape(paragraphs[1], "body") + "</p:spTree></p:cSld></p:sld>",
+    })
+
+
+def spreadsheet() -> bytes:
+    return _zipped({
+        "xl/workbook.xml": f'<workbook xmlns:r="{_R}"><sheets><sheet name="Rates" r:id="rId1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": _rels("worksheets/sheet1.xml"),
+        "xl/sharedStrings.xml": "<sst><si><t>Light</t></si><si><t>Oxygen</t></si></sst>",
+        "xl/worksheets/sheet1.xml": '<worksheet><sheetData><row><c t="s"><v>0</v></c><c t="s"><v>1</v></c></row>'
+        '<row><c><v>10</v></c><c t="inlineStr"><is><t>low</t></is></c></row></sheetData></worksheet>',
+    })
+
+
+def ebook(protected: bool = False) -> bytes:
+    heading, paragraphs = PAGES[0]
+    parts = {
+        "mimetype": "application/epub+zip",
+        "META-INF/container.xml": '<container><rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>',
+        "OEBPS/book.opf": '<package><manifest><item id="c1" href="one.xhtml"/></manifest>'
+        '<spine><itemref idref="c1"/></spine></package>',
+        "OEBPS/one.xhtml": f"<html><head><title>x</title></head><body><h1>{heading}</h1>"
+        f"<p>{paragraphs[1]}</p><script>alert(1)</script></body></html>",
+    }
+    if protected:
+        parts["META-INF/encryption.xml"] = '<encryption><CipherReference URI="OEBPS/one.xhtml"/></encryption>'
+    return _zipped(parts)

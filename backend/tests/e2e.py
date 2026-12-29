@@ -177,6 +177,17 @@ def main(shots: Path):
             expect(page.locator(".reflow mark").first).to_be_visible()
             expect(page.locator(".tutor .answer")).to_contain_text("Stub explanation")
             page.screenshot(path=shots / "5-text.png")
+            # code keeps its layout and can be highlighted
+            page.goto(f"{base}/#/")
+            code = Path(data) / "Rate.py"
+            code.write_text("def rate(light, co2):\n    return min(light, co2)\n")
+            page.locator("input[type=file]").set_input_files(str(code))
+            page.get_by_role("link", name="Rate", exact=True).click()
+            expect(page.locator(".reflow pre")).to_contain_text("return min")
+            page.locator(".reflow pre").click(click_count=3, position={"x": 40, "y": 25})  # select the first line
+            page.get_by_role("toolbar").get_by_role("button", name="Explain").click()
+            expect(page.locator(".reflow mark").first).to_be_visible()
+            page.screenshot(path=shots / "11-code.png")
             # a photo of a page: OCR text must be selectable in the viewer
             if ocr.command():
                 page.goto(f"{base}/#/")

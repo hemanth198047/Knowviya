@@ -4,6 +4,11 @@
 - OCR needs Tesseract installed. Tested on clean generated pages only, not real scans, photos, handwriting or
   non-English text. Recognition mistakes are not flagged.
 - On OCR pages a highlight box stops about one letter short of the last word on a line (Tesseract's text layer).
+- PowerPoint, Excel, EPUB, HTML and Markdown show text only: no pictures, charts, layout or speaker notes.
+  Excel dates appear as serial numbers, merged or empty cells shift columns, formulas show their last saved value,
+  and only the first 20,000 rows of a sheet are read. Tested on small generated files, not real-world ones.
+- Citations say "page" where they mean slide, sheet or chapter. Reading position is not saved for reflowed formats.
+- Legacy .doc/.ppt/.xls, ODT, RTF and Jupyter notebooks are not supported.
 - Scans are not deskewed or cleaned first. Image files over 40 megapixels are refused.
 - Multi-column PDFs may extract in the wrong reading order; tables and equations extract as plain text.
 - DOCX shows as reflowed text; images, footnotes and headers are not shown.

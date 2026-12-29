@@ -24,4 +24,5 @@ AI features are at most **Tested** until run against a real model.
 | CARD-001 | Flashcards (concept, missed question, manual) with FSRS review | Tested | routes/learning.py, learning/Review.tsx |
 | STAT-001 | Progress summary and study-next list | Tested | learning/Progress.tsx |
 | DOC-004 | OCR for scanned PDF pages and PNG/JPEG/TIFF/WebP (optional Tesseract) | Tested on generated pages only | ocr.py |
+| DOC-005 | Markdown, code, CSV/TSV, HTML files, PPTX, XLSX, EPUB as reflowed text | Tested on small generated samples | formats.py |
 | Phase 3-6 | See MASTER_REQUIREMENTS sections 58-61 | Planned | |

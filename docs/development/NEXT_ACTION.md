@@ -4,6 +4,6 @@
 diagram parse rate, concept and prerequisite quality, and latency. Record results in KNOWN_ISSUES.md.
 Tune prompts in `backend/app/ai/tutor.py` from what fails.
 
-**Then PHASE3-1: OCR for scanned PDFs and images** (requirements 11-12, 58). Files: `app/parsing.py`,
-`routes/documents.py`. Candidate: Tesseract (check licence and Windows install). Accept: a scanned page can be
-highlighted and cited. Verify: `pytest` and `python -m tests.e2e`.
+**PHASE3 remaining** (requirement 58): image-region selection (mark a figure or table on a page; needs a
+vision-capable model, so choose it with the owner first), then a parser plugin interface around `formats.py`.
+Also try OCR and the new formats on the owner's own files and fix what fails.

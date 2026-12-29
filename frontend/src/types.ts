@@ -2,7 +2,9 @@ export type User = { id: number; email: string; name: string };
 export type Doc = {
   id: number;
   title: string;
-  format: "pdf" | "docx" | "txt" | "png" | "jpg" | "tiff" | "webp";
+  format:
+    | ("pdf" | "docx" | "txt" | "md" | "code" | "csv" | "html" | "pptx" | "xlsx" | "epub")
+    | ("png" | "jpg" | "tiff" | "webp");
   size: number;
   status: "processing" | "ready" | "failed";
   error: string | null;
@@ -11,7 +13,7 @@ export type Doc = {
   concepts_read_to: number;
   duplicate?: boolean;
 };
-export type Block = { idx: number; page: number; kind: "heading" | "paragraph"; level: number; text: string };
+export type Block = { idx: number; page: number; kind: "heading" | "paragraph" | "code" | "table"; level: number; text: string };
 export type Rect = { page: number; x: number; y: number; w: number; h: number };
 export type Selection = {
   page: number;
@@ -71,4 +73,4 @@ export type Concept = {
 export type Card = { id: number; document_id: number; front: string; back: string; due: string };
 
 /** PDFs and images are shown page by page; other formats are reflowed text. */
-export const isPaged = (doc: { format: string }) => doc.format !== "docx" && doc.format !== "txt";
+export const isPaged = (doc: { format: string }) => ["pdf", "png", "jpg", "tiff", "webp"].includes(doc.format);
