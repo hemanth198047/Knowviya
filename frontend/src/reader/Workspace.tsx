@@ -5,7 +5,7 @@ import { store, stored, useTheme } from "../theme";
 import { ErrorText, IconButton } from "../components/ui";
 import ConceptPanel from "../learning/ConceptPanel";
 import TutorPanel, { type Request } from "../tutor/TutorPanel";
-import type { Block, Concept, Doc, Highlight, Jump, Note } from "../types";
+import { isPaged, type Block, type Concept, type Doc, type Highlight, type Jump, type Note } from "../types";
 import PdfView from "./PdfView";
 import SelectionMenu, { type Action } from "./SelectionMenu";
 import { readSelection, type Picked } from "./selection";
@@ -107,7 +107,7 @@ export default function Workspace({ documentId, concept }: { documentId: number;
   useEffect(() => store("zoom", String(zoom)), [zoom]);
 
   useEffect(() => {
-    if (!doc || doc.format !== "pdf" || page === doc.last_page) return;
+    if (!doc || !isPaged(doc) || page === doc.last_page) return;
     const timer = setTimeout(() => {
       api(`/documents/${documentId}`, "PATCH", { last_page: page }).then(
         () => setDoc((d) => d && { ...d, last_page: page }),
@@ -189,7 +189,7 @@ export default function Workspace({ documentId, concept }: { documentId: number;
         </IconButton>
         <strong className="doc-title">{doc?.title}</strong>
         <span className="grow" />
-        {doc?.format === "pdf" && (
+        {doc && isPaged(doc) && (
           <span className="page-count">
             {page} / {doc.page_count}
           </span>
@@ -210,7 +210,7 @@ export default function Workspace({ documentId, concept }: { documentId: number;
           <GraduationCap size={17} aria-hidden />
           <span>Tutor</span>
         </button>
-        {doc?.format === "pdf" && (
+        {doc && isPaged(doc) && (
           <span className="read-line" style={{ width: `${(page / Math.max(doc.page_count, 1)) * 100}%` }} aria-hidden />
         )}
       </header>
@@ -246,7 +246,7 @@ export default function Workspace({ documentId, concept }: { documentId: number;
         <main className="desk" ref={reader}>
           <ErrorText>{error}</ErrorText>
           {doc?.error && <p className="notice">{doc.error}</p>}
-          {doc?.format === "pdf" ? (
+          {doc && isPaged(doc) ? (
             <PdfView
               url={`/api/documents/${documentId}/file`}
               zoom={zoom}

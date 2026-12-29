@@ -13,3 +13,4 @@
 | D9 | `fsrs` library for scheduling | Maintained, MIT | Own algorithm | None |
 | D10 | Concepts extracted one section (~6000 characters) at a time, on request | Token budget, small local models | Whole document on upload | User clicks to read further |
 | D11 | Visual language: study desk. Indigo binding for navigation, book covers for documents, highlighter yellow for marks and brand, Literata headings with Figtree UI | Owner found the first UI plain | Component library restyle | Tokens live at the top of `styles.css` |
+| D12 | OCR with the optional Tesseract program; scanned pages are rebuilt as image plus invisible text in a second PDF | Viewer, highlights and citations work unchanged; original kept; no new Python packages | PaddleOCR (heavy); storing word boxes and drawing a custom text layer | Extra disk space; word boxes are slightly narrow |

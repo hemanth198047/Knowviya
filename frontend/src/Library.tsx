@@ -5,14 +5,14 @@ import BookCover, { FORMAT_NAMES } from "./components/BookCover";
 import { Empty, ErrorText, IconButton, Meter } from "./components/ui";
 import type { Summary } from "./learning/Progress";
 import { STUDY_ORDER } from "./learning/state";
-import type { Doc, User } from "./types";
+import { isPaged, type Doc, type User } from "./types";
 
 const greeting = () => {
   const hour = new Date().getHours();
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 };
 const place = (doc: Doc) =>
-  doc.format === "pdf" ? `Page ${doc.last_page} of ${doc.page_count}` : `${FORMAT_NAMES[doc.format]} document`;
+  isPaged(doc) ? `Page ${doc.last_page} of ${doc.page_count}` : `${FORMAT_NAMES[doc.format]} document`;
 
 export default function Library({ user }: { user: User }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
@@ -90,7 +90,7 @@ export default function Library({ user }: { user: User }) {
               <span className="muted">{resume.last_page > 1 ? "Pick up where you left off" : "Ready to read"}</span>
               <strong>{resume.title}</strong>
               <span className="muted">{place(resume)}</span>
-              {resume.format === "pdf" && (
+              {isPaged(resume) && (
                 <Meter value={resume.last_page / Math.max(resume.page_count, 1)} label="Reading progress" />
               )}
               <span className="pill">
@@ -140,11 +140,11 @@ export default function Library({ user }: { user: User }) {
           <label className={`add-book ${over ? "over" : ""}`}>
             {uploading ? <Upload size={24} aria-hidden /> : <Plus size={26} aria-hidden />}
             <strong>{uploading ? "Uploading" : "Add a document"}</strong>
-            <span className="muted">{uploading || "Drop a PDF, Word or text file, or browse"}</span>
+            <span className="muted">{uploading || "Drop a PDF, Word, text or image file, or browse"}</span>
             <input
               type="file"
               multiple
-              accept=".pdf,.docx,.txt"
+              accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.tif,.tiff,.webp"
               disabled={!!uploading}
               onChange={(e) => (void upload(e.target.files), (e.target.value = ""))}
             />
@@ -163,7 +163,7 @@ export default function Library({ user }: { user: User }) {
               <span className="grow">
                 <strong>{doc.title}</strong>
                 <small className={doc.status === "failed" ? "error" : "muted"}>
-                  {doc.status === "processing" ? "Processing…" : doc.status === "failed" ? doc.error : place(doc)}
+                  {doc.status === "processing" ? "Reading the pages…" : doc.status === "failed" ? doc.error : place(doc)}
                 </small>
               </span>
               <IconButton label={`Delete ${doc.title}`} onClick={() => remove(doc)}>

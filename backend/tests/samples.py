@@ -3,6 +3,7 @@
 import io
 
 import docx
+import pypdfium2 as pdfium
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate
@@ -54,3 +55,21 @@ def word() -> bytes:
 
 def text() -> bytes:
     return "\n\n".join(p for _, paragraphs in PAGES for p in paragraphs).encode()
+
+
+def _page_pictures():
+    return [page.render(scale=200 / 72).to_pil().convert("RGB") for page in pdfium.PdfDocument(pdf())]
+
+
+def scanned_pdf() -> bytes:
+    """The sample pages as pictures only, like a scanner produces."""
+    first, *rest = _page_pictures()
+    out = io.BytesIO()
+    first.save(out, "PDF", save_all=True, append_images=rest, resolution=200)
+    return out.getvalue()
+
+
+def page_image(kind: str) -> bytes:
+    out = io.BytesIO()
+    _page_pictures()[0].save(out, kind)
+    return out.getvalue()

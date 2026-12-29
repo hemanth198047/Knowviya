@@ -7,6 +7,8 @@
 | pydantic-settings, email-validator | 2.16 / 2.4 | MIT / Unlicense | Config, validation |
 | argon2-cffi, python-multipart | 25.1 / 0.0.37 | MIT / Apache-2.0 | Passwords, uploads |
 | pdfplumber (pdfminer.six) | 0.11 | MIT | PDF text |
+| pypdfium2, Pillow | 5.16 / 13.0 | Apache-2.0 or BSD-3 / MIT-CMU | Page rendering, images |
+| Tesseract (optional, installed by the user) | 5.3 | Apache-2.0 | OCR |
 | python-docx | 1.2 | MIT | DOCX |
 | rank-bm25 | 0.2.2 | Apache-2.0 | Retrieval |
 | httpx | 0.29 | BSD-3 | AI calls |

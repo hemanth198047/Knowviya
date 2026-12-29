@@ -11,6 +11,8 @@ import pdfplumber
 
 MAX_UNZIPPED = 300 * 1024 * 1024
 MAX_BLOCK_CHARS = 2000
+MIN_PAGE_CHARS = 25  # a page with a picture and less text than this is treated as a scan
+IMAGE_FORMATS = ("png", "jpg", "tiff", "webp")
 
 
 class UnsupportedDocument(ValueError):
@@ -29,6 +31,14 @@ def detect_format(data: bytes, filename: str) -> str:
     """Decide from content; the extension only separates text from other text-like files."""
     if data[:1024].lstrip().startswith(b"%PDF-"):
         return "pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith((b"II*\x00", b"MM\x00*")):
+        return "tiff"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "webp"
     if data.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -43,7 +53,7 @@ def detect_format(data: bytes, filename: str) -> str:
         raise UnsupportedDocument("Old-style or password-protected Office files are not supported. Save as .docx.")
     if filename.lower().endswith((".txt", ".text")) and b"\x00" not in data[:4096]:
         return "txt"
-    raise UnsupportedDocument("Only PDF, DOCX and TXT files are supported for now.")
+    raise UnsupportedDocument("Only PDF, DOCX, TXT and image files are supported for now.")
 
 
 def _split_long(text: str):
@@ -66,7 +76,8 @@ def _join_lines(lines: list[str]) -> str:
     return out
 
 
-def parse_pdf(data: bytes, max_pages: int) -> tuple[list[ParsedBlock], int]:
+def parse_pdf(data: bytes, max_pages: int, scanned: list[int] | None = None) -> tuple[list[ParsedBlock], int]:
+    """`scanned`, when given, collects the numbers of pages that need OCR."""
     try:
         pdf = pdfplumber.open(io.BytesIO(data))
         pages = len(pdf.pages)
@@ -78,6 +89,8 @@ def parse_pdf(data: bytes, max_pages: int) -> tuple[list[ParsedBlock], int]:
     with pdf:
         for number, page in enumerate(pdf.pages, 1):
             lines = page.extract_text_lines(return_chars=True)
+            if scanned is not None and page.images and sum(len(ln["text"]) for ln in lines) < MIN_PAGE_CHARS:
+                scanned.append(number)
             if lines:
                 sizes = [statistics.median(c["size"] for c in ln["chars"]) for ln in lines]
                 body = statistics.median(c["size"] for ln in lines for c in ln["chars"])
@@ -133,6 +146,5 @@ def parse_txt(data: bytes) -> list[ParsedBlock]:
 
 
 def parse(data: bytes, fmt: str, max_pages: int) -> tuple[list[ParsedBlock], int]:
-    if fmt == "pdf":
-        return parse_pdf(data, max_pages)
+    """Formats that carry their own text. PDFs and images go through routes/documents.py."""
     return (parse_docx if fmt == "docx" else parse_txt)(data), 1

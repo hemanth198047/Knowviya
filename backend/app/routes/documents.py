@@ -9,10 +9,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import ocr
 from ..config import get_settings
 from ..db import get_db, session_factory
 from ..models import Block, Document, User
-from ..parsing import UnsupportedDocument, detect_format, parse
+from ..parsing import IMAGE_FORMATS, UnsupportedDocument, detect_format, parse, parse_pdf
 from ..retrieval import document_blocks
 from ..security import current_user, owned
 
@@ -25,23 +26,67 @@ def file_path(doc: Document) -> Path:
     return get_settings().data_dir / "files" / str(doc.user_id) / f"{doc.sha256}.{doc.format}"
 
 
+def readable_path(doc: Document) -> Path:
+    """The copy made by OCR, which the viewer shows instead of the upload."""
+    return file_path(doc).with_name(f"{doc.sha256}.ocr.pdf")
+
+
+def extract(doc: Document):
+    """-> (blocks, pages, searchable PDF or None, note for the reader or None)"""
+    data = file_path(doc).read_bytes()
+    limit = get_settings().max_ocr_pages
+    if doc.format in IMAGE_FORMATS:
+        if not ocr.command():
+            raise UnsupportedDocument("Reading images needs Tesseract, which was not found. See the README.")
+        try:
+            result = ocr.read_image(data)
+        except UnsupportedDocument:
+            raise
+        except Exception as exc:
+            log.exception("OCR failed for document %s", doc.id)
+            raise UnsupportedDocument("Text recognition failed. Check the Tesseract language settings.") from exc
+        note = None if result.blocks else "No text was recognised in this image."
+        return result.blocks, result.pages, result.pdf, note
+    if doc.format != "pdf":
+        blocks, pages = parse(data, doc.format, get_settings().max_pdf_pages)
+        return blocks, pages, None, None if blocks else "This document has no text."
+    scanned: list[int] = []
+    blocks, pages = parse_pdf(data, get_settings().max_pdf_pages, scanned)
+    if not scanned:
+        return blocks, pages, None, None if blocks else "No selectable text was found in this PDF."
+    if not ocr.command():
+        return blocks, pages, None, (
+            "Some pages are scans. To highlight them, install Tesseract (see the README) "
+            "and upload this file again."
+        )
+    try:
+        result = ocr.read_pdf(data, scanned, blocks)
+    except Exception:
+        log.exception("OCR failed for document %s", doc.id)
+        return blocks, pages, None, "Text recognition failed on the scanned pages."
+    note = None
+    if len(scanned) > limit:
+        note = f"Only the first {limit} of {len(scanned)} scanned pages were read."
+    elif not result.blocks:
+        note = "No text was recognised on the scanned pages."
+    return result.blocks, pages, result.pdf, note
+
+
 def process(document_id: int) -> None:
     with session_factory()() as db:
         doc = db.get(Document, document_id)
         if doc is None:
             return
         try:
-            blocks, pages = parse(file_path(doc).read_bytes(), doc.format, get_settings().max_pdf_pages)
+            blocks, pages, searchable, note = extract(doc)
+            if searchable:
+                readable_path(doc).write_bytes(searchable)
             db.execute(delete(Block).where(Block.document_id == doc.id))
             db.add_all(
                 Block(document_id=doc.id, idx=i, page=b.page, kind=b.kind, level=b.level, text=b.text)
                 for i, b in enumerate(blocks)
             )
-            doc.page_count, doc.status = pages, "ready"
-            doc.error = None if blocks else (
-                "No selectable text was found (probably a scan). Reading works; highlighting needs OCR, "
-                "which is not supported yet."
-            )
+            doc.page_count, doc.status, doc.error = pages, "ready", note
         except UnsupportedDocument as exc:
             doc.status, doc.error = "failed", str(exc)
         except Exception:
@@ -86,9 +131,16 @@ def upload(
         fmt = detect_format(data, name)
     except UnsupportedDocument as exc:
         raise HTTPException(415, str(exc))
+    if fmt in IMAGE_FORMATS and not ocr.command():
+        raise HTTPException(415, "Reading images needs Tesseract, which was not found. See the README.")
     digest = hashlib.sha256(data).hexdigest()
     existing = select(Document).where(Document.user_id == user.id, Document.sha256 == digest)
     if doc := db.scalar(existing):
+        # nothing was readable last time (for example before Tesseract was installed): try again
+        if doc.status != "processing" and not db.scalar(select(Block.id).where(Block.document_id == doc.id).limit(1)):
+            doc.status, doc.error = "processing", None
+            db.commit()
+            tasks.add_task(process, doc.id)
         return public(doc) | {"duplicate": True}
     doc = Document(
         user_id=user.id, title=Path(name).stem, filename=name, format=fmt, sha256=digest, size=len(data)
@@ -123,8 +175,11 @@ def get_blocks(document_id: int, user: User = Depends(current_user), db: Session
 @router.get("/{document_id}/file")
 def get_file(document_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     doc = owned(db, Document, document_id, user)
-    media = "application/pdf" if doc.format == "pdf" else "application/octet-stream"
-    return FileResponse(file_path(doc), media_type=media, filename=doc.filename, content_disposition_type="attachment")
+    path, name = file_path(doc), doc.filename
+    if readable_path(doc).is_file():
+        path, name = readable_path(doc), f"{Path(name).stem}.pdf"
+    media = "application/pdf" if path.suffix == ".pdf" else "application/octet-stream"
+    return FileResponse(path, media_type=media, filename=name, content_disposition_type="attachment")
 
 
 class Progress(BaseModel):
@@ -143,7 +198,8 @@ def save_progress(
 @router.delete("/{document_id}", status_code=204)
 def delete_document(document_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     doc = owned(db, Document, document_id, user)
-    path = file_path(doc)
+    paths = file_path(doc), readable_path(doc)
     db.delete(doc)  # blocks, highlights, messages, quizzes and notes cascade
     db.commit()
-    path.unlink(missing_ok=True)
+    for path in paths:
+        path.unlink(missing_ok=True)

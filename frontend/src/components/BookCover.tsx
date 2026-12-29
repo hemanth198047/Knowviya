@@ -1,6 +1,14 @@
 import type { Doc } from "../types";
 
-export const FORMAT_NAMES = { pdf: "PDF", docx: "Word", txt: "Text" };
+export const FORMAT_NAMES = {
+  pdf: "PDF",
+  docx: "Word",
+  txt: "Text",
+  png: "Image",
+  jpg: "Image",
+  tiff: "Image",
+  webp: "Image",
+};
 const CLOTHS = 6;
 
 /** A document drawn as a clothbound book; the cloth colour is stable for a given title. */

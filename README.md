@@ -22,6 +22,10 @@ python -m venv .venv
 
 Open http://127.0.0.1:8000. On Linux or macOS use `.venv/bin/` instead of `.venv\Scripts\`.
 
+To highlight scanned PDFs and photos of pages, also install Tesseract (free, Apache-2.0): on Windows use the
+[UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki), on Linux `apt install tesseract-ocr`.
+Pick any extra languages during setup and list them in `KNOWVIYA_OCR_LANGUAGES`. Without it everything else works.
+
 The default model is a starting point sized for a 12 GB GPU; it has not been benchmarked. To change it or other
 settings, copy `.env.example` to `.env`.
 

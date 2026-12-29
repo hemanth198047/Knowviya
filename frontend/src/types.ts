@@ -2,7 +2,7 @@ export type User = { id: number; email: string; name: string };
 export type Doc = {
   id: number;
   title: string;
-  format: "pdf" | "docx" | "txt";
+  format: "pdf" | "docx" | "txt" | "png" | "jpg" | "tiff" | "webp";
   size: number;
   status: "processing" | "ready" | "failed";
   error: string | null;
@@ -69,3 +69,6 @@ export type Concept = {
   answers: number;
 };
 export type Card = { id: number; document_id: number; front: string; back: string; due: string };
+
+/** PDFs and images are shown page by page; other formats are reflowed text. */
+export const isPaged = (doc: { format: string }) => doc.format !== "docx" && doc.format !== "txt";

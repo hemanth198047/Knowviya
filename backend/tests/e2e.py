@@ -14,6 +14,8 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import expect, sync_playwright
 
+from app import ocr
+
 from . import fake_ollama, samples
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -175,6 +177,20 @@ def main(shots: Path):
             expect(page.locator(".reflow mark").first).to_be_visible()
             expect(page.locator(".tutor .answer")).to_contain_text("Stub explanation")
             page.screenshot(path=shots / "5-text.png")
+            # a photo of a page: OCR text must be selectable in the viewer
+            if ocr.command():
+                page.goto(f"{base}/#/")
+                photo = Path(data) / "Snapshot.png"
+                photo.write_bytes(samples.page_image("PNG"))
+                page.locator("input[type=file]").set_input_files(str(photo))
+                page.get_by_role("link", name="Snapshot").click(timeout=60000)
+                line = page.locator(".textLayer span", has_text="Chlorophyll").first
+                expect(line).to_be_visible()
+                drag_select(page, line)
+                page.get_by_role("toolbar").get_by_role("button", name="Explain").click()
+                expect(page.locator(".tutor .answer")).to_contain_text("Stub explanation")
+                expect(page.locator(".pdf-mark").first).to_be_visible()
+                page.screenshot(path=shots / "10-photo.png")
             browser.close()
             assert not problems, problems
         print("E2E passed")

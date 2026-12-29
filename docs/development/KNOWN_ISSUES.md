@@ -1,7 +1,10 @@
 # Known issues and limits
 
 - No run against a real model yet: explanation, quiz and diagram quality and speed are unmeasured.
-- Scanned PDFs open but cannot be highlighted (no OCR).
+- OCR needs Tesseract installed. Tested on clean generated pages only, not real scans, photos, handwriting or
+  non-English text. Recognition mistakes are not flagged.
+- On OCR pages a highlight box stops about one letter short of the last word on a line (Tesseract's text layer).
+- Scans are not deskewed or cleaned first. Image files over 40 megapixels are refused.
 - Multi-column PDFs may extract in the wrong reading order; tables and equations extract as plain text.
 - DOCX shows as reflowed text; images, footnotes and headers are not shown.
 - A DOCX/TXT selection across paragraphs is marked only in the first; a PDF selection across pages is filed under the first.

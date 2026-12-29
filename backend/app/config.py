@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     max_pdf_pages: int = 2000
     session_days: int = 14
+    tesseract_cmd: str = "tesseract"  # optional; used to read scanned pages and images
+    ocr_languages: str = "eng"  # Tesseract codes joined by +, for example eng+hin
+    max_ocr_pages: int = 300
     cookie_secure: bool = False  # set true behind HTTPS
 
     ai_provider: str = "ollama"  # ollama | openai_compatible
